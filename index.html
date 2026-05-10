@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>4Man Engineering — Instalasi Air Bersih Gedung</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    * { box-sizing:border-box; margin:0; padding:0; font-family: Arial, sans-serif; }
+    body { background:#f5f5f5; padding:10px; }
+    .container { max-width:1000px; margin:0 auto; background:#fff; box-shadow:0 2px 10px rgba(0,0,0,0.1); }
+    .input-section { padding:20px; background:#fff; border-bottom:2px solid #3b82f6; }
+    .input-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; margin-bottom:15px; }
+    @media(max-width:768px){ .input-grid { grid-template-columns:repeat(2, 1fr); } }
+    label { display:block; font-size:0.85rem; font-weight:600; margin-bottom:4px; color:#333; }
+    input, select { width:100%; padding:10px; border:1px solid #ccc; border-radius:4px; font-size:0.9rem; }
+    .btn { width:100%; padding:12px; border:none; border-radius:4px; cursor:pointer; font-weight:600; font-size:0.95rem; margin-bottom:8px; }
+    .btn-primary { background:#3b82f6; color:#fff; }
+    .btn-success { background:#059669; color:#fff; }
+    .drawing-section { padding:20px; background:#fff; }
+    .title-block { text-align:center; border-bottom:2px solid #000; padding-bottom:15px; margin-bottom:20px; }
+    .title-block h1 { font-size:1.4rem; text-transform:uppercase; margin-bottom:8px; }
+    .title-block p { font-size:0.9rem; color:#555; }
+    #water-svg { width:100%; height:auto; border:1px solid #ddd; background:#fff; }
+    .info-section { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:25px; }
+    @media(max-width:600px){ .info-section { grid-template-columns:1fr; } }
+    .result-box, .table-box { border:2px solid #000; padding:15px; }
+    .result-box h4, .table-box h4 { border-bottom:2px solid #000; margin-bottom:10px; padding-bottom:5px; font-size:0.9rem; font-weight:600; }
+    .result-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .result-item { background:#eff6ff; padding:12px; border-radius:6px; border:1px solid #3b82f6; }
+    .result-item span { font-size:0.75rem; color:#666; display:block; }
+    .result-item strong { font-size:1.1rem; color:#1d4ed8; font-weight:700; }
+    table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+    th, td { border:1px solid #000; padding:8px; text-align:center; }
+    th { background:#e5e7eb; font-weight:600; }
+    .footer { text-align:center; font-size:0.75rem; color:#666; margin-top:20px; padding-top:15px; border-top:2px solid #ddd; }
+    @media print { .input-section, .btn { display: none !important; } body { background: #fff; padding: 0; } .container { box-shadow: none; max-width: 100%; } .drawing-section { padding: 10px; } }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="input-section">
+    <h3 style="margin-bottom:15px; color:#3b82f6;">💧 Parameter Gedung</h3>
+    <div class="input-grid">
+      <div><label>Jumlah Lantai</label><input type="number" id="floors" value="5" min="1" max="50"></div>
+      <div><label>Luas per Lantai (m²)</label><input type="number" id="areaPerFloor" value="500" min="100" max="5000"></div>
+      <div><label>Jumlah Orang (estimasi)</label><input type="number" id="people" value="200" min="10" max="5000"></div>
+      <div><label>Tipe Gedung</label><select id="buildingType"><option value="office">Kantor</option><option value="mall">Mall</option><option value="hotel">Hotel</option><option value="hospital">Rumah Sakit</option><option value="apartment">Apartemen</option></select></div>
+      <div><label>Sumber Air</label><select id="waterSource"><option value="pdam">PDAM</option><option value="well">Sumur Bor</option><option value="both">PDAM + Sumur</option></select></div>
+      <div><label>Sistem Distribusi</label><select id="distribution"><option value="direct">Direct System</option><option value="tank">Tangki Atap</option><option value="pressure">Pressure Tank</option></select></div>      <div><label>Jumlah Kamar Mandi</label><input type="number" id="toilets" value="20" min="1" max="500"></div>
+      <div><label>Fasilitas Extra</label><select id="extra"><option value="none">None</option><option value="cafeteria">Kafetaria</option><option value="cooling">Cooling Tower</option><option value="full">Full Facilities</option></select></div>
+    </div>
+    <button class="btn btn-primary" onclick="calculateWater()">🔄 Hitung Instalasi Air Bersih</button>
+    <button class="btn btn-success" onclick="printToPDF()">📥 Export PDF</button>
+  </div>
+  <div class="drawing-section" id="drawing-area">
+    <div class="title-block">
+      <h1>INSTALASI AIR BERSIH GEDUNG</h1>
+      <p id="building-info">Gedung: 5 Lantai | 2500 m² | 200 Orang</p>
+      <p style="font-size:0.8rem; margin-top:5px;">Standar SNI 03-7065-2005 — Sistem Plumbing Air Bersih</p>
+    </div>
+    <svg id="water-svg" viewBox="0 0 900 500" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="info-section">
+      <div class="result-box">
+        <h4>HASIL PERHITUNGAN</h4>
+        <div class="result-grid">
+          <div class="result-item"><span>Kebutuhan Air/Hari</span><strong id="res-daily">-</strong></div>
+          <div class="result-item"><span>Debit Puncak</span><strong id="res-peak">-</strong></div>
+          <div class="result-item"><span>Kapasitas Tangki</span><strong id="res-tank">-</strong></div>
+          <div class="result-item"><span>Diameter Pipa Utama</span><strong id="res-pipe">-</strong></div>
+        </div>
+      </div>
+      <div class="table-box">
+        <h4>SPESIFIKASI EQUIPMENT</h4>
+        <table id="equipment-table">
+          <thead><tr><th>Item</th><th>Spesifikasi</th><th>Jumlah</th></tr></thead>
+          <tbody>
+            <tr><td>Pompa Air Bersih</td><td id="eq-pump">-</td><td id="eq-pump-qty">-</td></tr>
+            <tr><td>Tangki Air Bawah</td><td id="eq-tank-bottom">-</td><td>1</td></tr>
+            <tr><td>Tangki Air Atas</td><td id="eq-tank-top">-</td><td id="eq-tank-top-qty">-</td></tr>
+            <tr><td>Pipa Distribusi Utama</td><td id="eq-pipe-main">-</td><td id="eq-pipe-length">-</td></tr>
+            <tr><td>Water Meter</td><td id="eq-meter">-</td><td>1</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="footer">4Man Engineering © 2024 | Premium Tool — Licensed User Only</div>
+  </div>
+</div>
+<script>
+function calculateWater() {
+  try {
+    const floors = parseInt(document.getElementById('floors').value) || 5;
+    const areaPerFloor = parseFloat(document.getElementById('areaPerFloor').value) || 500;
+    const people = parseInt(document.getElementById('people').value) || 200;
+    const buildingType = document.getElementById('buildingType').value;
+    const waterSource = document.getElementById('waterSource').value;
+    const distribution = document.getElementById('distribution').value;
+    const toilets = parseInt(document.getElementById('toilets').value) || 20;    const extra = document.getElementById('extra').value;
+
+    const totalArea = floors * areaPerFloor;
+
+    // Water demand per person per day (SNI standard)
+    const demandPerPerson = { office: 100, mall: 50, hotel: 250, hospital: 300, apartment: 200 };
+    const dailyDemand = people * demandPerPerson[buildingType];
+
+    // Peak demand (factor)
+    const peakFactor = 2.5;
+    const peakDemand = (dailyDemand / 86400) * peakFactor; // L/s
+
+    // Tank capacity (1 day storage)
+    const tankCapacity = dailyDemand * 1.2; // 20% safety
+
+    // Pipe diameter calculation
+    const velocity = 1.5; // m/s optimal
+    const pipeArea = (peakDemand / 1000) / velocity;
+    const pipeDiameter = Math.sqrt((pipeArea * 4) / Math.PI) * 1000; // mm
+
+    // Standard pipe sizes
+    const stdPipes = [25, 32, 40, 50, 65, 80, 100, 125, 150, 200];
+    let selectedPipe = stdPipes.find(p => p >= pipeDiameter) || 200;
+
+    // Equipment sizing
+    const pumpCapacity = peakDemand * 3600 / 1000; // m³/h
+    const pumpHead = floors * 3 + 15; // meters
+
+    document.getElementById('building-info').textContent = `Gedung: ${floors} Lantai | ${totalArea} m² | ${people} Orang`;
+    document.getElementById('res-daily').textContent = dailyDemand.toFixed(0) + ' Liter/hari';
+    document.getElementById('res-peak').textContent = peakDemand.toFixed(2) + ' L/s (' + pumpCapacity.toFixed(1) + ' m³/h)';
+    document.getElementById('res-tank').textContent = tankCapacity.toFixed(0) + ' Liter';
+    document.getElementById('res-pipe').textContent = selectedPipe + ' mm (' + (selectedPipe/25.4).toFixed(1) + ' inch)';
+
+    document.getElementById('eq-pump').textContent = pumpCapacity.toFixed(1) + ' m³/h, ' + pumpHead.toFixed(0) + ' m';
+    document.getElementById('eq-pump-qty').textContent = '2 (1 standby)';
+    document.getElementById('eq-tank-bottom').textContent = tankCapacity.toFixed(0) + ' Liter';
+    document.getElementById('eq-tank-top-qty').textContent = Math.ceil(floors / 5);
+    document.getElementById('eq-tank-top').textContent = (tankCapacity / Math.ceil(floors / 5)).toFixed(0) + ' Liter';
+    document.getElementById('eq-pipe-main').textContent = selectedPipe + ' mm PVC/HDPE';
+    document.getElementById('eq-pipe-length').textContent = (floors * 3 + totalArea/100).toFixed(0) + ' m';
+    document.getElementById('eq-meter').textContent = selectedPipe + ' mm';
+
+    drawWaterDiagram(floors, distribution, waterSource);
+  } catch (error) { console.error('Error:', error); alert('Error: ' + error.message); }
+}
+
+function drawWaterDiagram(floors, distribution, waterSource) {
+  const svg = document.getElementById('water-svg');
+  const margin = 50, svgWidth = 900, svgHeight = 500;  const floorHeight = (svgHeight - 2*margin) / (floors + 2);
+
+  let content = '';
+
+  // Ground level
+  content += '<line x1="' + (margin) + '" y1="' + (svgHeight - margin) + '" x2="' + (svgWidth - margin) + '" y2="' + (svgHeight - margin) + '" stroke="#000" stroke-width="3"/>';
+  content += '<text x="' + (margin) + '" y="' + (svgHeight - margin + 20) + '" font-size="10">Ground Level</text>';
+
+  // Building floors
+  for (let f = 0; f < floors; f++) {
+    const y = svgHeight - margin - (f + 1) * floorHeight;
+    content += '<line x1="' + (margin + 100) + '" y1="' + y + '" x2="' + (svgWidth - margin - 100) + '" y2="' + y + '" stroke="#000" stroke-width="2"/>';
+    content += '<text x="' + (margin + 50) + '" y="' + (y + 5) + '" font-size="9">Lantai ' + (f + 1) + '</text>';
+  }
+
+  // Water source
+  const sourceX = margin + 50;
+  const sourceY = svgHeight - margin - 50;
+  content += '<rect x="' + sourceX + '" y="' + sourceY + '" width="80" height="60" fill="#93c5fd" stroke="#000" stroke-width="2"/>';
+  content += '<text x="' + (sourceX + 40) + '" y="' + (sourceY + 35) + '" text-anchor="middle" font-size="9">' + (waterSource === 'pdam' ? 'PDAM' : waterSource === 'well' ? 'Sumur' : 'PDAM+Sumur') + '</text>';
+
+  // Water meter
+  content += '<circle cx="' + (sourceX + 120) + '" cy="' + (sourceY + 30) + '" r="15" fill="#fef3c7" stroke="#000" stroke-width="2"/>';
+  content += '<text x="' + (sourceX + 120) + '" y="' + (sourceY + 35) + '" text-anchor="middle" font-size="8">Meter</text>';
+
+  // Pump
+  const pumpX = sourceX + 180;
+  content += '<rect x="' + pumpX + '" y="' + (sourceY + 10) + '" width="50" height="40" fill="#fca5a5" stroke="#000" stroke-width="2"/>';
+  content += '<text x="' + (pumpX + 25) + '" y="' + (sourceY + 35) + '" text-anchor="middle" font-size="8">Pump</text>';
+
+  // Bottom tank
+  const tankBottomX = pumpX + 100;
+  content += '<rect x="' + tankBottomX + '" y="' + (sourceY - 20) + '" width="100" height="80" fill="#67e8f9" stroke="#000" stroke-width="2"/>';
+  content += '<text x="' + (tankBottomX + 50) + '" y="' + (sourceY + 25) + '" text-anchor="middle" font-size="9">Tangki Bawah</text>';
+
+  // Riser pipe
+  const riserX = tankBottomX + 50;
+  content += '<line x1="' + riserX + '" y1="' + (sourceY - 20) + '" x2="' + riserX + '" y2="' + (margin + 50) + '" stroke="#3b82f6" stroke-width="4"/>';
+
+  // Top tank (if applicable)
+  if (distribution === 'tank' || distribution === 'pressure') {
+    const topTankY = margin + 50;
+    content += '<rect x="' + (riserX - 50) + '" y="' + (topTankY - 30) + '" width="100" height="60" fill="#67e8f9" stroke="#000" stroke-width="2"/>';
+    content += '<text x="' + riserX + '" y="' + (topTankY + 5) + '" text-anchor="middle" font-size="9">Tangki Atas</text>';
+  }
+
+  // Distribution to floors
+  for (let f = 0; f < floors; f++) {
+    const y = svgHeight - margin - (f + 1) * floorHeight;
+    content += '<line x1="' + riserX + '" y1="' + y + '" x2="' + (riserX + 200) + '" y2="' + y + '" stroke="#3b82f6" stroke-width="2"/>';    content += '<circle cx="' + (riserX + 220) + '" cy="' + y + '" r="8" fill="#fbbf24" stroke="#000" stroke-width="1"/>';
+  }
+
+  // Flow arrows
+  content += '<defs><marker id="flowArrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#3b82f6" /></marker></defs>';
+  content += '<line x1="' + (sourceX + 80) + '" y1="' + (sourceY + 30) + '" x2="' + (sourceX + 110) + '" y2="' + (sourceY + 30) + '" stroke="#3b82f6" stroke-width="2" marker-end="url(#flowArrow)"/>';
+  content += '<line x1="' + (pumpX + 50) + '" y1="' + (sourceY + 30) + '" x2="' + (tankBottomX) + '" y2="' + (sourceY + 30) + '" stroke="#3b82f6" stroke-width="2" marker-end="url(#flowArrow)"/>';
+
+  svg.innerHTML = content;
+}
+
+function printToPDF() {
+  const btn = event.target;
+  const originalText = btn.innerHTML;
+  btn.innerHTML = '⏳ Generating PDF...';
+  btn.disabled = true;
+  const inputSection = document.querySelector('.input-section');
+  const buttons = document.querySelectorAll('.btn');
+  inputSection.style.display = 'none';
+  buttons.forEach(b => b.style.display = 'none');
+  setTimeout(() => { window.print(); setTimeout(() => { inputSection.style.display = 'block'; buttons.forEach(b => b.style.display = 'block'); btn.innerHTML = originalText; btn.disabled = false; }, 1000); }, 300);
+}
+
+window.addEventListener('load', function() { setTimeout(calculateWater, 500); });
+</script>
+</body>
+</html>
